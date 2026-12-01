@@ -14,6 +14,8 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { FAQAccordion } from '@/components/ui/FAQAccordion';
 import { CTACard } from '@/components/ui/CTACard';
+import { renderInline } from '@/lib/renderInline';
+import { getServiceLocationOverride } from '@/data/serviceLocationOverrides';
 
 interface ServiceLocationClientProps {
   params: { serviceSlug: string; locationSlug: string };
@@ -29,6 +31,11 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
   const service = getServiceBySlug(params.serviceSlug);
   const cityName = getCityBySlug(params.locationSlug);
   if (!service || !cityName) notFound();
+
+  // Per-page override (data/serviceLocationOverrides.ts). Combos without one
+  // fall back to the shared template copy below, unchanged.
+  const override = getServiceLocationOverride(service.slug, params.locationSlug);
+  const faqs = override?.faqs ?? service.faqs;
 
   return (
     <>
@@ -47,11 +54,14 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-8 lg:gap-16 lg:items-center mt-4">
             <div>
               <h1 className="font-display text-[2.2rem] md:text-[3rem] lg:text-[3.5rem] leading-[0.98] tracking-tight text-teal-ink mb-4 md:mb-6" style={{ fontWeight: 400 }}>
-                {service.title}<br />
+                {/* Override pages get a space before the <br /> so the H1 text reads
+                    "<Service> in <City>" rather than "<Service>in <City>". Other combos
+                    are left byte-identical. */}
+                {service.title}{override ? ' ' : null}<br />
                 in <span className="italic-voice">{cityName}.</span>
               </h1>
               <p className="font-prose text-[17px] md:text-[19px] leading-[1.5] text-teal-ink/85 max-w-prose-editorial">
-                Surrey {service.title.toLowerCase()} specialists covering {cityName}. Free site survey, three written quotes, no obligation to proceed.
+                {override?.heroText ?? <>Surrey {service.title.toLowerCase()} specialists covering {cityName}. Free site survey, three written quotes, no obligation to proceed.</>}
               </p>
             </div>
             <div className="relative w-full overflow-hidden" style={{ aspectRatio: '5/4' }}>
@@ -79,7 +89,7 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
                   subtitle="What to expect on specification, installation, and finish."
                 />
                 <div className="prose-editorial max-w-prose-editorial">
-                  {intro.map((p, i) => <p key={i}>{p}</p>)}
+                  {intro.map((p, i) => <p key={i}>{renderInline(p)}</p>)}
                 </div>
               </div>
 
@@ -92,7 +102,7 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
         </section>
 
         {/* SERVICE FAQs */}
-        {service.faqs.length > 0 && (
+        {faqs.length > 0 && (
           <section className="bg-paper">
             <div className="editorial-container py-10 md:py-14">
               <SectionHeader
@@ -100,7 +110,7 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
                 subtitle={`${service.title} in ${cityName}.`}
               />
               <FAQAccordion
-                faqs={service.faqs.map(f => ({ q: f.question, a: f.answer }))}
+                faqs={faqs.map(f => ({ q: f.question, a: f.answer }))}
                 defaultOpenIndex={-1}
               />
             </div>
@@ -111,10 +121,10 @@ export function ServiceLocationClient({ params, intro }: ServiceLocationClientPr
         <section className="bg-white border-t border-teal-ink">
           <div className="editorial-container py-10 md:py-14">
             <CTACard
-              title={`Get ${service.title.toLowerCase()} quotes in ${cityName}.`}
-              italicAccent="Two minutes, three quotes."
-              body={`Submit your enquiry and up to three ${cityName} installers. Free site surveys, detailed written quotes, no obligation at any stage.`}
-              ctaLabel="Get Your Free Quotes"
+              title={override?.cta?.title ?? `Get ${service.title.toLowerCase()} quotes in ${cityName}.`}
+              italicAccent={override?.cta ? override.cta.italicAccent : 'Two minutes, three quotes.'}
+              body={override?.cta?.body ?? `Submit your enquiry and up to three ${cityName} installers. Free site surveys, detailed written quotes, no obligation at any stage.`}
+              ctaLabel={override?.cta?.ctaLabel ?? 'Get Your Free Quotes'}
               onCtaClick={() => setIsModalOpen(true)}
             />
           </div>

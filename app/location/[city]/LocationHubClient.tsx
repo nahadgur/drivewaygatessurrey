@@ -17,6 +17,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { ServiceCard } from '@/components/ui/ServiceCard';
 import { FAQAccordion } from '@/components/ui/FAQAccordion';
 import { CTACard } from '@/components/ui/CTACard';
+import { renderInline } from '@/lib/renderInline';
 
 interface LocationHubClientProps {
   params: { city: string };
@@ -85,7 +86,7 @@ export function LocationHubClient({ params, intro }: LocationHubClientProps) {
                   title={<>Driveway gate installers<br /><span className="italic-voice">in {cityName}.</span></>}
                 />
                 <div className="prose-editorial max-w-prose-editorial">
-                  {intro.map((p, i) => <p key={i}>{p}</p>)}
+                  {intro.map((p, i) => <p key={i}>{renderInline(p)}</p>)}
                 </div>
               </div>
 

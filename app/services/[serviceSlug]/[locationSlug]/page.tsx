@@ -8,6 +8,7 @@ import { isServiceLocationIndexed } from '@/data/indexing-tiers';
 import { buildBreadcrumbSchema } from '@/lib/breadcrumbs';
 import { buildFaqSchema, buildReferralServiceSchema, buildWebPageSchema } from '@/lib/schema';
 import { getServiceLocationIntro } from '@/data/cityServiceContent';
+import { getServiceLocationOverride } from '@/data/serviceLocationOverrides';
 import { ServiceLocationClient } from './ServiceLocationClient';
 
 export function generateStaticParams() {
@@ -32,10 +33,12 @@ export function generateMetadata({
 
   const pageUrl = `${siteConfig.url}/services/${service.slug}/${params.locationSlug}/`;
   const indexed = isServiceLocationIndexed(service.slug, params.locationSlug);
+  // Per-page override (data/serviceLocationOverrides.ts); absent for most combos.
+  const override = getServiceLocationOverride(service.slug, params.locationSlug);
 
   return {
-    title: `${service.title} in ${cityName} | Installers and Free Quotes`,
-    description: `Matching service connecting homeowners in ${cityName}, Surrey with independent ${service.title.toLowerCase()} specialists. Free site survey, written quotes, no obligation.`,
+    title: override?.metaTitle ?? `${service.title} in ${cityName} | Installers and Free Quotes`,
+    description: override?.metaDescription ?? `Matching service connecting homeowners in ${cityName}, Surrey with independent ${service.title.toLowerCase()} specialists. Free site survey, written quotes, no obligation.`,
     alternates: { canonical: pageUrl },
     // Culled combinations stay reachable (direct visitors, LLM citations,
     // inbound links still work) but are removed from the index. follow:true
@@ -57,7 +60,10 @@ export default function ServiceLocationPage({
 
   const pageUrl = `${siteConfig.url}/services/${service.slug}/${params.locationSlug}/`;
   const indexed = isServiceLocationIndexed(service.slug, params.locationSlug);
-  const combinedFaqs = [...(service.faqs || []), ...FAQS_SERVICES];
+  const override = getServiceLocationOverride(service.slug, params.locationSlug);
+  // An override's faqs are the page's rendered FAQ list, so the schema emits
+  // exactly those. Combos without an override keep the original schema set.
+  const combinedFaqs = override?.faqs ?? [...(service.faqs || []), ...FAQS_SERVICES];
   const intro = getServiceLocationIntro(service.id, params.locationSlug, cityName);
 
   // Only emit JSON-LD schema graph for indexed pages. Noindex pages have
@@ -68,7 +74,7 @@ export default function ServiceLocationPage({
     const webPageSchema = buildWebPageSchema({
       pageUrl,
       name: `${service.title} in ${cityName}`,
-      description: `Matching service connecting homeowners in ${cityName}, Surrey with independent ${service.title.toLowerCase()} specialists.`,
+      description: override?.metaDescription ?? `Matching service connecting homeowners in ${cityName}, Surrey with independent ${service.title.toLowerCase()} specialists.`,
       breadcrumbId: `${pageUrl}#breadcrumb`,
     });
 
