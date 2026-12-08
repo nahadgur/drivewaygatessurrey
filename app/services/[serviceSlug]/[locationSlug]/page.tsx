@@ -22,11 +22,10 @@ export function generateStaticParams() {
   return params;
 }
 
-export function generateMetadata({
-  params,
-}: {
-  params: { serviceSlug: string; locationSlug: string };
-}): Metadata {
+export async function generateMetadata({ params: paramsPromise }: {
+  params: Promise<{ serviceSlug: string; locationSlug: string }>;
+}): Promise<Metadata> {
+  const params = await paramsPromise;
   const service = getServiceBySlug(params.serviceSlug);
   const cityName = getCityBySlug(params.locationSlug);
   if (!service || !cityName) return {};
@@ -49,11 +48,10 @@ export function generateMetadata({
   };
 }
 
-export default function ServiceLocationPage({
-  params,
-}: {
-  params: { serviceSlug: string; locationSlug: string };
+export default async function ServiceLocationPage({ params: paramsPromise }: {
+  params: Promise<{ serviceSlug: string; locationSlug: string }>;
 }) {
+  const params = await paramsPromise;
   const service = getServiceBySlug(params.serviceSlug);
   const cityName = getCityBySlug(params.locationSlug);
   if (!service || !cityName) notFound();
